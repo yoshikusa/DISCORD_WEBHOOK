@@ -1,0 +1,241 @@
+================================================================================
+  yfinance 使い方（日本語メモ）
+================================================================================
+
+■ これは何か
+  Yahoo Finance の公開 API 相当を通じて、株価・市場データなどを Python で
+  取得するためのライブラリです。
+  Yahoo 公式の製品ではなく、研究・学習向けのオープンソースです。
+  データ利用については Yahoo の利用規約を確認してください。
+
+■ 公式ドキュメント（英語・詳細）
+  https://ranaroussi.github.io/yfinance
+
+--------------------------------------------------------------------------------
+  インストール
+--------------------------------------------------------------------------------
+
+  【PyPI から通常利用】
+    pip install yfinance
+
+  【このフォルダのソースをそのまま使う（開発・試用）】
+    このフォルダ（yfinance-main）をターミナルで開き、次のとおり「-e」のあとに
+    半角スペースとピリオド「.」（カレントフォルダを指す）まで含めて一行で打つ:
+
+      pip install -e .
+
+    ※「pip install -e」だけだと「-e option requires 1 argument」と出る。
+      ピリオドを忘れないこと。
+
+--------------------------------------------------------------------------------
+  インストールからトヨタ自動車の株価を検索するまで（手順）
+--------------------------------------------------------------------------------
+
+  前提: Python 3 がインストール済みで、ターミナル（PowerShell や cmd）が使えること。
+
+  (1) ターミナルを開く
+
+  (2) yfinance をインストールする
+      pip install yfinance
+
+      ※このリポジトリのソースから入れる場合（任意）:
+        cd （yfinance-main フォルダのパス）
+        pip install -e .
+        （末尾の「 . 」は必須。省略するとエラーになる）
+
+  (3) Python を対話モードで起動する
+      python
+
+  (4) 次のコードを順に入力する（トヨタ自動車＝東証コード 7203、Yahoo 表記は 7203.T）
+
+      import yfinance as yf
+
+      toyota = yf.Ticker("7203.T")
+      hist = toyota.history(period="5d")
+
+      print(hist)
+      # 直近の終値だけ見る例（データがある行の最後）:
+      if not hist.empty:
+          print("最新の終値:", hist["Close"].iloc[-1])
+
+  (5) 終了する
+      exit()
+
+  --- スクリプトファイルで実行する場合の例（toyota_price.py など）---
+
+      import yfinance as yf
+
+      toyota = yf.Ticker("7203.T")
+      hist = toyota.history(period="5d")
+      print(hist)
+
+      保存後、ターミナルで:
+      python toyota_price.py
+
+  --- 補足 ---
+      「検索」で銘柄コードが分からないときは、ブラウザで Yahoo Finance を開き
+      「Toyota」や「トヨタ」で検索し、表示されている記号（7203.T）を使う。
+
+      会社名などからコードを調べたい場合は、yfinance の Search も利用できます。
+      例:
+        import yfinance as yf
+        s = yf.Search("トヨタ自動車", max_results=5)
+        print(s.quotes)
+
+--------------------------------------------------------------------------------
+  基本的な書き方
+--------------------------------------------------------------------------------
+
+  import yfinance as yf
+
+  --- 1銘柄 ---
+  t = yf.Ticker("7203.T")          # 例: トヨタ（Yahoo のティッカー表記）
+  df = t.history(period="1y")      # 過去1年の価格データ（DataFrame）
+  # period の例: "1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"
+
+  # 期間を日付で指定する例
+  # df = t.history(start="2024-01-01", end="2025-01-01")
+
+  --- 銘柄の概要情報（辞書・項目は多いので必要なキーだけ参照推奨）---
+  info = t.info
+
+  --- 複数銘柄を一度にダウンロード ---
+  data = yf.download(["AAPL", "MSFT"], period="6mo", group_by="ticker")
+
+  --- 複数 Ticker オブジェクト ---
+  tickers = yf.Tickers("AAPL MSFT GOOGL")
+  # tickers.tickers["AAPL"] などで個別にアクセス
+
+--------------------------------------------------------------------------------
+  主なコンポーネント（概要）
+--------------------------------------------------------------------------------
+
+  Ticker / Tickers     単一・複数銘柄のデータ
+  download             複数銘柄の市場データをまとめて取得
+  Market               市場に関する情報
+  Search               検索から銘柄・ニュースなど
+  Lookup               ルックアップ
+  Calendars            カレンダー関連
+  Sector / Industry    セクター・業種
+  WebSocket / AsyncWebSocket  ライブストリーミング（非同期版あり）
+  EquityQuery, FundQuery, screen  スクリーニング用クエリ
+
+--------------------------------------------------------------------------------
+  ティッカー表記について
+--------------------------------------------------------------------------------
+
+  日本株などは Yahoo Finance 上の記号に合わせます。
+  例: 東証 → 銘柄コード + ".T"（例: 7203.T）
+  米国株はアルファベット（例: AAPL, MSFT）。
+
+--------------------------------------------------------------------------------
+  株価監視システム（GitHub Actions + Discord 通知）
+--------------------------------------------------------------------------------
+
+  ■ この機能について
+    stock-alert フォルダの Python が、yfinance で株価を取得し、
+    GitHub Actions で約5分ごとに実行します。条件に合うと Discord へ通知します。
+
+  ■ 監視したい銘柄コードの入力場所（重要）
+    ファイル: stock-alert/stock.py
+    変数: WATCHLIST
+
+    例:
+      WATCHLIST = [
+          "NVDA",      # 米国株
+          "AAPL",
+          "7203.T",    # 日本株（Yahoo表記: 銘柄コード + .T）
+          "9984.T",
+      ]
+
+    - 米国株: AAPL, MSFT, NVDA など
+    - 日本株: 7203.T, 9984.T など（東証は「コード.T」）
+    - 銘柄の追加・削除はこのリストを編集して保存し、GitHubへ push する
+
+  ■ Discord Webhook URL の扱い（必ず守ること）
+    - Webhook URL は GitHub にファイルとして上げない
+    - 次のようなローカル用テキストは push しない:
+        httpsdiscord.comapiwebhooks15101703.txt
+      （.gitignore に登録済み）
+    - URL は GitHub の Secrets にだけ登録する
+        名前: DISCORD_WEBHOOK
+        場所: リポジトリ Settings → Secrets and variables → Actions
+
+  ■ アップロード先リポジトリ
+    https://github.com/yoshikusa/DISCORD_WEBHOOK
+
+    上げる主なファイル:
+      stock-alert/stock.py
+      stock-alert/requirements.txt
+      stock-alert/IMPLEMENTATION_MANUAL.md（人間側の作業手順）
+      .github/workflows/stock.yml
+      使い方.txt
+      .gitignore
+
+    上げないもの:
+      httpsdiscord.comapiwebhooks15101703.txt（Webhook URL）
+      stock-alert/cooldown.json（実行時に自動生成）
+
+  ■ GitHub へ初回アップの手順（PowerShell 例）
+    (1) 作業フォルダへ移動
+        cd （このプロジェクトのパス）
+
+    (2) Git を初期化（初回のみ）
+        git init
+
+    (3) リモートを登録（初回のみ）
+        git remote add origin https://github.com/yoshikusa/DISCORD_WEBHOOK.git
+
+    (4) 追加するファイルを確認（Webhook用 txt が含まれていないこと）
+        git status
+
+    (5) コミットして push
+        git add stock-alert/ .github/workflows/stock.yml 使い方.txt .gitignore
+        git add stock-alert/IMPLEMENTATION_MANUAL.md
+        git commit -m "Add stock alert monitor"
+        git branch -M main
+        git push -u origin main
+
+    ※ すでにリモートがある場合は git remote -v で確認し、
+       origin が上記 URL か見てから push する。
+
+  ■ GitHub Actions の有効化
+    (1) push 後、GitHub の Actions タブを開く
+    (2) 「Stock Alert」ワークフローを選ぶ
+    (3) Run workflow で手動実行し、ログを確認
+    (4) 問題なければ cron により約5分ごとに自動実行
+
+  ■ 銘柄変更後の流れ
+    (1) stock-alert/stock.py の WATCHLIST を編集
+    (2) git add / commit / push
+    (3) 必要なら Actions で手動実行してログ確認
+
+  ■ 詳細な人間側作業手順
+    stock-alert/IMPLEMENTATION_MANUAL.md を参照
+
+--------------------------------------------------------------------------------
+  トラブル時
+--------------------------------------------------------------------------------
+
+  - pip install -e で「-e option requires 1 argument」:
+      正しくは「pip install -e .」。-e の直後に半角スペースと「.」が必要。
+
+  - ネットワークエラー: しばらく待って再試行、レート制限の可能性あり
+  - バージョン差: メソッドや取得できるキーは更新で変わることがあるため、
+    公式ドキュメントとリリースノートを確認
+
+  - 株価監視で Discord 通知が来ない:
+      DISCORD_WEBHOOK が GitHub Secrets に設定されているか確認
+      Webhook用 txt を誤って push していないか確認（Secrets 登録が正しい方法）
+      Actions の実行ログでエラーがないか確認
+      WATCHLIST の銘柄コード表記が正しいか確認（日本株は 7203.T 形式）
+
+--------------------------------------------------------------------------------
+  ライセンス
+--------------------------------------------------------------------------------
+
+  Apache License 2.0（リポジトリ内 LICENSE.txt 参照）
+
+================================================================================
+  最終更新: 株価監視・GitHubアップ手順を追記。詳細は公式ドキュメントも確認してください。
+================================================================================

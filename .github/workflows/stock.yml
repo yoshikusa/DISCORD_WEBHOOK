@@ -1,0 +1,41 @@
+name: Stock Alert
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+jobs:
+  stock-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore cooldown cache
+        uses: actions/cache/restore@v4
+        with:
+          path: stock-alert/cooldown.json
+          key: stock-cooldown-${{ github.run_id }}
+          restore-keys: |
+            stock-cooldown-
+
+      - name: Install dependencies
+        run: pip install -r stock-alert/requirements.txt
+
+      - name: Run stock monitor
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python stock-alert/stock.py
+
+      - name: Save cooldown cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: stock-alert/cooldown.json
+          key: stock-cooldown-${{ github.run_id }}

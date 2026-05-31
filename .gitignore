@@ -1,0 +1,33 @@
+__pycache__/*
+yfinance/__pycache__/*
+dist
+yfinance.egg-info
+*.pyc
+.coverage
+.idea/
+.vscode/
+build/
+*.html
+*.css
+test.ipynb
+
+# Discord Webhook URL（ローカルメモ用・Gitに上げない）
+httpsdiscord.comapiwebhooks*.txt
+*discord*webhook*.txt
+
+# 株価監視の実行時生成ファイル
+stock-alert/cooldown.json
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Documentation
+/doc/build/
+/doc/_build/
+/doc/source/reference/api
+!yfinance.css
+!/doc/source/development/assets/branches.png
